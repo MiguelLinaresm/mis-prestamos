@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131a">
+<meta name="robots" content="noindex">
+<title>Panel · Mis Préstamos</title>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: libro de cuentas del dueño — sobrio, rápido de leer.
+   IDEA: la libreta de suscriptores: quién está al corriente y quién no.
+   PICTURE: la fila de cifras (ingreso mensual, activos, en prueba, vencidos) y la lista.
+   COLOUR and TYPE: tinta #10131a como barra, prusia #0b4f8a acción, carmín #c1121f vencido; Literata.
+   LAYOUT: una columna hasta 760px; tarjetas por cliente; hoja inferior con acciones. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--card:light-dark(#f4f6f9,#171b22);--line:light-dark(#dde2ea,#2a303b);--ink:light-dark(#10131a,#e9edf3);--mute:light-dark(#5a6372,#98a2b3);--pri:light-dark(#0b4f8a,#5aa2e6);--priInk:light-dark(#fff,#0b1420);--red:light-dark(#c1121f,#ff6b6b);--ok:light-dark(#1d6b3a,#5fd08a);--amb:light-dark(#8a5a00,#f0b64a);--sheet:light-dark(#fff,#151920)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow-x:clip}
+.app{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 60px}
+h1{font-size:32px;line-height:1.05;margin:4px 0 14px;text-wrap:balance}h2{font-size:19px;margin:22px 0 8px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top h1{flex:1;margin:0}
+.mute{color:var(--mute)}.sm{font-size:13px}.red{color:var(--red)}.ok{color:var(--ok)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero{background:var(--ink);color:var(--bg);border-radius:18px;padding:20px;margin:14px 0 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.hero .big{font-size:clamp(26px,6vw,40px);font-weight:700;line-height:1.05}.hero .sm{opacity:.8}
+.hero div:first-child{grid-column:span 1}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero div:first-child{grid-column:1/-1}}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:8px;display:flex;gap:12px;align-items:center;cursor:pointer}
+.card .grow{flex:1}.card b{display:block}
+.pill{font-size:13px;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--line)}
+.pill.activa{background:var(--ok);color:#fff}.pill.prueba{background:var(--pri);color:var(--priInk)}.pill.vencida,.pill.suspendida{background:var(--red);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Literata,serif;text-decoration:none;cursor:pointer}
+.btn.p{background:var(--pri);color:var(--priInk);border-color:var(--pri)}.btn.wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}.btn.d{color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.btns .btn{flex:1 1 150px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0 12px}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px Literata,serif}
+.chips button.on{background:var(--ink);color:var(--bg)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,textarea{width:100%;font:16px Literata,serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+button:focus-visible,a:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.veil{position:fixed;inset:0;background:#0007;z-index:10;display:none;align-items:flex-end;justify-content:center}.veil.on{display:flex}
+.sheet{background:var(--sheet);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 22px)}
+.sh{display:flex;align-items:center;gap:8px}.sh h2{flex:1;margin:0}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;border-bottom:1px solid var(--line)}td.r{text-align:right}
+.err{color:var(--red);font-size:14px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:20;display:none}
+.empty{text-align:center;padding:30px;color:var(--mute)}
+.login{max-width:400px;margin:40px auto}
+</style>
+</head>
+<body>
+<main class="app" id="view"><p class="mute">Cargando…</p></main>
+<div class="veil" id="veil"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=Object.assign({NOMBRE_APP:'Mis Préstamos',PRECIO:199},window.CONFIG||{});
+const mx=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});const fmt=n=>mx.format(n||0);
+const fdt=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'});
+const ok=!!(window.supabase&&CFG.SUPABASE_URL&&!/TU-PROYECTO/.test(CFG.SUPABASE_URL));
+const sb=ok?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY):null;
+let me=null,rows=[],pagos=[],filt='todas',q='';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2400)}
+function phone(t){let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='52'+d;return d}
+const dias=t=>Math.ceil((new Date(t)-Date.now())/864e5);
+const pagosDe=id=>pagos.filter(p=>p.user_id===id);
+function estado(c){if(c.suspendida)return'suspendida';if(new Date(c.activo_hasta)<=new Date())return'vencida';return pagosDe(c.id).length?'activa':'prueba'}
+const ETQ={activa:'Activa',prueba:'En prueba',vencida:'Vencida',suspendida:'Suspendida'};
+
+function vLogin(m){$('#view').innerHTML=`<div class="login"><h1>Panel de administrador</h1>${m?`<p class="red">${esc(m)}</p>`:''}<form id="fl">
+ <label for="le">Correo</label><input id="le" type="email" required autocomplete="email"><label for="lp">Contraseña</label><input id="lp" type="password" required autocomplete="current-password">
+ <p class="err" id="er"></p><div class="btns"><button class="btn p" type="submit">Entrar</button></div></form><p class="sm mute">Usa la misma cuenta con la que entras a la app.</p></div>`;
+ $('#fl').onsubmit=async e=>{e.preventDefault();$('#er').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(error)$('#er').textContent=/Invalid/i.test(error.message)?'Correo o contraseña incorrectos.':error.message}}
+
+async function load(){
+ const a=await sb.from('cuentas').select('*').order('activo_hasta',{ascending:true});
+ const p=await sb.from('pagos_suscripcion').select('*').order('fecha',{ascending:false}).limit(5000);
+ if(a.error||p.error){toast('No se pudo cargar: '+((a.error||p.error).message));return}
+ const yo=a.data.find(c=>c.id===me.id);
+ if(!yo||!yo.es_admin){$('#view').innerHTML=`<div class="login"><h1>Sin permiso</h1><p>La cuenta ${esc(me.email)} no es administrador. Sigue el paso 4 de la guía.</p><div class="btns"><button class="btn" data-act="out">Cerrar sesión</button></div></div>`;return}
+ rows=a.data.filter(c=>!c.es_admin);pagos=p.data;render()}
+
+function render(){
+ const est=rows.map(c=>[c,estado(c)]);
+ const n=k=>est.filter(([,e])=>e===k).length;
+ const mes=new Date().toISOString().slice(0,7);
+ const cobradoMes=pagos.filter(p=>p.fecha.slice(0,7)===mes).reduce((s,p)=>s+ +p.monto,0);
+ const porVencer=est.filter(([c,e])=>(e==='activa'||e==='prueba')&&dias(c.activo_hasta)<=5).length;
+ const list=est.filter(([c,e])=>(filt==='todas'||e===filt||(filt==='pronto'&&(e==='activa'||e==='prueba')&&dias(c.activo_hasta)<=5))&&((c.nombre||'')+' '+(c.email||'')+' '+(c.telefono||'')).toLowerCase().includes(q.toLowerCase()));
+ $('#view').innerHTML=`<div class="top"><h1>Suscriptores</h1><button class="btn" data-act="reload">Actualizar</button><button class="btn" data-act="out">Salir</button></div>
+ <div class="hero"><div><div class="sm">Ingreso mensual (activos × ${fmt(CFG.PRECIO)})</div><div class="big num">${fmt(n('activa')*CFG.PRECIO)}</div></div>
+ <div><div class="sm">Cobrado este mes</div><div class="big num">${fmt(cobradoMes)}</div></div>
+ <div><div class="sm">Activos / prueba</div><div class="big num">${n('activa')} / ${n('prueba')}</div></div>
+ <div><div class="sm">Vencidos</div><div class="big num">${n('vencida')+n('suspendida')}</div></div></div>
+ <p class="sm mute">Para compartir con tus clientes: app web <b>${esc(CFG.URL_WEB||'(pon URL_WEB en config.js)')}</b>${CFG.URL_WEB?` · Android <b>${esc(CFG.URL_WEB.replace(/\/?$/,'/'))}MisPrestamos.apk</b>`:''}</p>
+ <input id="q" type="search" placeholder="Buscar por nombre, correo o teléfono" value="${esc(q)}" aria-label="Buscar">
+ <div class="chips">${[['todas','Todas',rows.length],['pronto','Vencen en 5 días',porVencer],['activa','Activas',n('activa')],['prueba','En prueba',n('prueba')],['vencida','Vencidas',n('vencida')],['suspendida','Suspendidas',n('suspendida')]].map(([k,t,c])=>`<button data-f="${k}" class="${filt===k?'on':''}">${t} (${c})</button>`).join('')}</div>
+ ${list.length?list.map(([c,e])=>{const d=dias(c.activo_hasta);return `<div class="card" tabindex="0" data-id="${esc(c.id)}"><div class="grow"><b>${esc(c.nombre||'(sin nombre)')}</b><span class="sm mute">${esc(c.email)} · ${esc(c.telefono||'sin teléfono')}</span><div class="sm ${d<=0?'red':d<=5?'red':''}">${d>0?`Vence ${esc(fdt(c.activo_hasta))} · en ${d} día${d===1?'':'s'}`:`Venció ${esc(fdt(c.activo_hasta))}`}</div></div><span class="pill ${e}">${ETQ[e]}</span></div>`}).join(''):`<div class="empty">${rows.length?'Nadie en este filtro.':'Aún no hay clientes registrados. Cuando alguien cree su cuenta en la app aparecerá aquí con '+(CFG.DIAS_PRUEBA||7)+' días de prueba.'}</div>`}`;
+ const qi=$('#q');qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const x=$('#q');x.focus();x.setSelectionRange(p,p)};
+}
+
+function ver(id){const c=rows.find(r=>r.id===id);if(!c)return;const e=estado(c),ps=pagosDe(id);
+ const msg=`Hola ${c.nombre||''}, tu acceso a ${CFG.NOMBRE_APP} ${dias(c.activo_hasta)>0?'vence el '+fdt(c.activo_hasta):'venció el '+fdt(c.activo_hasta)}. Para renovarlo son ${fmt(CFG.PRECIO)} al mes. ¡Gracias!`;
+ const t=phone(c.telefono);
+ $('#sheet').innerHTML=`<div class="sh"><h2>${esc(c.nombre||c.email)}</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+ <p class="sm mute">${esc(c.email)} · ${esc(c.telefono||'sin teléfono')} · registrado ${esc(fdt(c.creada))}</p>
+ <p><span class="pill ${e}">${ETQ[e]}</span> ${dias(c.activo_hasta)>0?'activo hasta':'venció el'} <b>${esc(fdt(c.activo_hasta))}</b></p>
+ <h2>Registrar pago</h2>
+ <div class="btns"><button class="btn p" data-act="ext" data-m="1">+1 mes · ${fmt(CFG.PRECIO)}</button><button class="btn" data-act="ext" data-m="3">+3 meses · ${fmt(CFG.PRECIO*3)}</button><button class="btn" data-act="ext" data-m="12">+12 meses · ${fmt(CFG.PRECIO*12)}</button></div>
+ <label for="pm">Monto recibido (si fue distinto al precio)</label><input id="pm" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${CFG.PRECIO}">
+ <label for="pn">Nota del pago</label><input id="pn" placeholder="Transferencia, efectivo, Mercado Pago…">
+ <div class="btns">${t?`<a class="btn wa" href="https://wa.me/${t}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`:''}<button class="btn ${c.suspendida?'':'d'}" data-act="susp">${c.suspendida?'Reactivar cuenta':'Suspender cuenta'}</button></div>
+ <label for="nt">Nota interna</label><textarea id="nt" rows="2">${esc(c.nota)}</textarea><div class="btns"><button class="btn" data-act="nota">Guardar nota</button></div>
+ <h2>Pagos (${ps.length})</h2>${ps.length?`<table>${ps.map(p=>`<tr><td>${esc(fdt(p.fecha))}<div class="sm mute">${esc(p.meses)} mes${p.meses==1?'':'es'}${p.nota?' · '+esc(p.nota):''}</div></td><td class="r num">${fmt(+p.monto)}</td><td class="r"><button class="btn d" style="min-height:36px;padding:0 10px" data-act="undo" data-p="${esc(p.id)}">Deshacer</button></td></tr>`).join('')}</table>`:'<p class="sm mute">Sin pagos: está en su periodo de prueba o nunca pagó.</p>'}`;
+ $('#sheet').dataset.id=id;$('#veil').classList.add('on')}
+
+let armed='';
+function confirmar(b,key,fn){if(armed===key){armed='';fn()}else{armed=key;b.textContent='Toca otra vez para confirmar';b.style.background='var(--red)';b.style.color='#fff'}}
+async function act(b){const id=$('#sheet').dataset.id,c=rows.find(r=>r.id===id);
+ switch(b.dataset.act){
+  case'close':$('#veil').classList.remove('on');return;
+  case'reload':toast('Actualizando…');return load();
+  case'out':await sb.auth.signOut();return;
+  case'ext':{const m=+b.dataset.m,v=$('#pm').value;const monto=v!==''?+v:CFG.PRECIO*m;b.disabled=true;
+   const{error}=await sb.rpc('extender',{p_user:id,p_meses:m,p_monto:monto,p_nota:$('#pn').value.trim()||null});b.disabled=false;
+   if(error)return toast('Error: '+error.message);toast(`Listo: +${m} mes${m>1?'es':''} para ${c.nombre||c.email}`);await load();return ver(id)}
+  case'susp':{const{error}=await sb.from('cuentas').update({suspendida:!c.suspendida}).eq('id',id);if(error)return toast('Error: '+error.message);toast(c.suspendida?'Cuenta reactivada':'Cuenta suspendida');await load();return ver(id)}
+  case'nota':{const{error}=await sb.from('cuentas').update({nota:$('#nt').value.trim()}).eq('id',id);if(error)return toast('Error: '+error.message);toast('Nota guardada');return load()}
+  case'undo':return confirmar(b,'u'+b.dataset.p,async()=>{const{error}=await sb.rpc('deshacer_pago',{p_pago:+b.dataset.p});if(error)return toast('Error: '+error.message);toast('Pago eliminado');await load();ver(id)});
+ }}
+document.addEventListener('click',e=>{
+ if(e.target===$('#veil'))return $('#veil').classList.remove('on');
+ const b=e.target.closest('[data-act]');if(b)return act(b);
+ const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;return render()}
+ const c=e.target.closest('[data-id]');if(c&&c.classList.contains('card'))return ver(c.dataset.id);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#veil').classList.remove('on');if(e.key==='Enter'&&e.target.matches('.card'))e.target.click()});
+if(!sb)$('#view').innerHTML='<div class="login"><h1>Falta configurar</h1><p>Llena config.js con los datos de Supabase (ver GUIA.md).</p></div>';
+else sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(s&&s.user){if(!me||me.id!==s.user.id){me=s.user;load()}}else{me=null;vLogin()}},0)});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviso de privacidad</title>
+<script src="config.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e9edf3);--mute:light-dark(#5a6372,#98a2b3);--pri:light-dark(#0b4f8a,#5aa2e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px}h2{font-size:20px;margin:28px 0 6px}
+p,li{max-width:68ch}.mute{color:var(--mute);font-size:14px}a{color:var(--pri)}
+</style>
+</head>
+<body>
+<main>
+<h1>Aviso de privacidad</h1>
+<p class="mute">Aplicación <span data-c="NOMBRE_APP"></span> · Última actualización: 30 de noviembre de 2026</p>
+
+<h2>Responsable</h2>
+<p><span data-c="RESPONSABLE"></span> es responsable del tratamiento de los datos personales que se recaban a través de esta aplicación. Contacto: <span data-c="CORREO_SOPORTE"></span>.</p>
+
+<h2>Datos que recabamos de ti</h2>
+<p>Para crear y administrar tu cuenta recabamos tu nombre, teléfono, correo electrónico y contraseña (guardada cifrada). También registramos las fechas de tu periodo de prueba y de los pagos de tu suscripción.</p>
+
+<h2>Información que tú capturas</h2>
+<p>Los datos de tus propios clientes, préstamos y pagos que registras en la aplicación se guardan para que puedas consultarlos desde cualquier dispositivo con tu cuenta. Tú eres responsable de esa información y de contar con la autorización de tus clientes para tratarla. No vendemos, compartimos ni usamos esa información para ningún otro fin.</p>
+
+<h2>Para qué usamos tus datos</h2>
+<ul>
+<li>Darte acceso a la aplicación y guardar tu información en la nube.</li>
+<li>Controlar tu periodo de prueba y tu suscripción.</li>
+<li>Contactarte sobre tu cuenta, pagos o soporte.</li>
+</ul>
+
+<h2>Dónde se guardan</h2>
+<p>La información se almacena con el proveedor de base de datos Supabase, con conexión cifrada y reglas de acceso para que cada cuenta solo pueda ver su propia información. En tu teléfono se guarda una copia para que la app funcione sin internet.</p>
+
+<h2>Eliminar tu cuenta y tus datos</h2>
+<p>Puedes eliminar tu cuenta en cualquier momento desde la aplicación: <b>Reportes › Mi cuenta › Eliminar mi cuenta y mis datos</b>. Esto borra de inmediato tu cuenta, tu información capturada y tu historial de pagos. También puedes solicitarlo escribiendo a <span data-c="CORREO_SOPORTE"></span> desde el correo de tu cuenta; lo atenderemos en un máximo de 20 días.</p>
+
+<h2>Tus derechos</h2>
+<p>Puedes solicitar el acceso, rectificación, cancelación u oposición al tratamiento de tus datos (derechos ARCO) o revocar tu consentimiento escribiendo a <span data-c="CORREO_SOPORTE"></span>.</p>
+
+<h2>Cambios a este aviso</h2>
+<p>Si este aviso cambia, publicaremos la versión nueva en esta misma página.</p>
+<p><a href="index.html">Volver a la aplicación</a></p>
+</main>
+<script>
+{const C=window.CONFIG||{};document.querySelectorAll('[data-c]').forEach(e=>{e.textContent=C[e.dataset.c]||'(pendiente)'})}
+</script>
+</body>
+</html>
