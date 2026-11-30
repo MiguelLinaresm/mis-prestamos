@@ -12,5 +12,5 @@ window.CONFIG = {
   WHATSAPP_VENTAS: "",            // tu WhatsApp a 10 dígitos, ej. "5512345678"
   CORREO_SOPORTE: "",             // tu correo de contacto
   RESPONSABLE: "",                // tu nombre o el de tu negocio (aviso de privacidad)
-  URL_WEB: ""                     // la dirección de tu app web en GitHub Pages
+  URL_WEB: "https://miguellinaresm.github.io/mis-prestamos/"                  // la dirección de tu app web en GitHub Pages
 };
